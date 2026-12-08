@@ -30,6 +30,9 @@ type ChatRequest struct {
 	// The client request ID for tracing.
 	OpcRequestId *string `mandatory:"false" contributesTo:"header" name:"opc-request-id"`
 
+	// Optional JSON metadata used to select a Guardrails system version, for example `{"guardrailVersion":"1.1.2"}`.
+	OpcGuardrailMetadata *string `mandatory:"false" contributesTo:"header" name:"opc-guardrail-metadata"`
+
 	// Metadata about the request. This information will not be transmitted to the service, but
 	// represents information that the SDK will consume to drive retry behavior.
 	RequestMetadata common.RequestMetadata
