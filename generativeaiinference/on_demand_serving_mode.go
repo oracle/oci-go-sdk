@@ -4,11 +4,13 @@
 
 // Generative AI Service Inference API
 //
-// OCI Generative AI is a fully managed service that provides a set of state-of-the-art, customizable large language models (LLMs) that cover a wide range of use cases for text generation, summarization, and text embeddings.
-// Use the Generative AI service inference API to access your custom model endpoints, or to try the out-of-the-box models to /EN/generative-ai-inference/latest/ChatResult/Chat, /EN/generative-ai-inference/latest/GenerateTextResult/GenerateText, /EN/generative-ai-inference/latest/SummarizeTextResult/SummarizeText, and /EN/generative-ai-inference/latest/EmbedTextResult/EmbedText.
-// To use a Generative AI custom model for inference, you must first create an endpoint for that model. Use the /EN/generative-ai/latest/ to /EN/generative-ai/latest/Model/ by fine-tuning an out-of-the-box model, or a previous version of a custom model, using your own data. Fine-tune the custom model on a /EN/generative-ai/latest/DedicatedAiCluster/. Then, create a /EN/generative-ai/latest/DedicatedAiCluster/ with an Endpoint to host your custom model. For resource management in the Generative AI service, use the /EN/generative-ai/latest/.
+// OCI Generative AI is Oracle Cloud Infrastructure's Enterprise AI platform for building, deploying, and governing AI applications at scale. It provides access to foundational models, imported models, and fine-tuned custom models, along with agent-development capabilities and governance controls for production AI workloads.
+//  Use the OCI Generative AI service inference API to invoke on-demand foundational models and endpoints hosted on dedicated AI clusters. Dedicated endpoints can serve foundational, imported, or fine-tuned custom models. You can use the API to chat with models, embed and rerank text, and apply guardrails to evaluate and help control model inputs and outputs.
+// Use the /EN/generative-ai/latest/ to create and manage Generative AI resources, including imported models, custom models, dedicated AI clusters, endpoints, guardrails, hosted applications, semantic stores, and vector stores.
+// For Enterprise AI NL2SQL, see the NL2SQL API (https://docs.oracle.com/iaas/api/#/en/generative-ai-nl2sql/latest/).
 // To learn more about the service, see the Generative AI documentation (https://docs.oracle.com/iaas/Content/generative-ai/home.htm).
 // **Important:** The IP addresses behind each DNS endpoint might change over time. Always use the DNS hostname listed under the following **API Endpoints** section and avoid using hard-coded fixed IP addresses.
+// **IPv6 Endpoints:** The Generative AI Service API provides both IPv4 and dual-stack (IPv4 and IPv6) endpoints. By default, OCI-published SDKs and the CLI use IPv4-only endpoints. Use the dual-stack API endpoint to connect over IPv6 while remaining compatible with IPv4-only endpoints. Dual-stack endpoints use the dual-stack API endpoint format: <code>https://{service}.{region}.ds.oci.{secondLevelDomain}</code>.
 //
 
 package generativeaiinference
@@ -23,7 +25,25 @@ import (
 // OnDemandServingMode The model's serving mode is on-demand serving on a shared infrastructure.
 type OnDemandServingMode struct {
 
-	// The unique ID of a model to use. You can use the ListModels API to list the available models.
+	// The ID of the on-demand model or routing profile to use. Use ListModels to list available models and ListRoutingProfiles to list available routing profiles.
+	// For Chat, EmbedText, and RerankText, a region-only routing profile requires
+	// `<routing-profile-ocid>/<model-id>`.
+	// The routing profile must belong to the region receiving the request. The model ID
+	// selects the model for this request; it does not change the stored profile.
+	// The separator is the first `/` after the complete routing profile OCID. The remaining
+	// model ID is preserved, including any `/` characters. Do not URL-encode this value.
+	// A direct model ID, including a provider-qualified ID containing `/`, remains a direct
+	// model ID and is not interpreted as a routing profile reference.
+	// Use a model-bound routing profile's OCID without a model suffix to select its stored
+	// model. A region-only profile without a model suffix, a model-bound profile with a
+	// model suffix, an empty suffix, and a suffix referencing another routing profile or
+	// a dedicated endpoint are invalid. The compound form is supported for Chat, EmbedText,
+	// and RerankText only; it does not enable unsupported API/model combinations or other
+	// operations using this serving mode. The profile's allowed regions constrain every
+	// execution attempt. Providing both a routing profile and the
+	// opc-genai-preferred-routing-regions header returns HTTP 400, even if their regions match.
+	// Existing profile READ and operation-specific model authorization still apply; the
+	// inference compartment is not replaced by the profile's compartment.
 	ModelId *string `mandatory:"true" json:"modelId"`
 }
 
