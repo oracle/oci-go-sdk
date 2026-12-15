@@ -1578,6 +1578,48 @@ func TestUnmarshalPolymorphic(t *testing.T) {
 	}
 }
 
+func TestHTTPRequestPreservesJSONValueFields(t *testing.T) {
+	type namedKey string
+	type sibling struct {
+		Unset *string `json:"unset" mandatory:"false"`
+	}
+	type details struct {
+		Value   interface{} `json:"value" mandatory:"false" ociJsonValue:"true"`
+		Sibling sibling     `json:"sibling"`
+	}
+	type request struct {
+		Details details `contributesTo:"body"`
+	}
+	tests := []struct {
+		name  string
+		value interface{}
+		want  string
+	}{
+		{"raw boolean", json.RawMessage(`false`), `{"value":false,"sibling":{}}`},
+		{"raw object", json.RawMessage(`{"a":null}`), `{"value":{"a":null},"sibling":{}}`},
+		{"nested nil slice", [][]string{nil, {}}, `{"value":[null,[]],"sibling":{}}`},
+		{"time", time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC), `{"value":"2026-01-02T03:04:05Z","sibling":{}}`},
+		{"integer map key", map[int]string{2: "two"}, `{"value":{"2":"two"},"sibling":{}}`},
+		{"named string map key", map[namedKey]int{"two": 2}, `{"value":{"two":2},"sibling":{}}`},
+		{"explicit null", (*interface{})(nil), `{"value":null,"sibling":{}}`},
+		{"omitted", nil, `{"sibling":{}}`},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			req, err := MakeDefaultHTTPRequestWithTaggedStruct("POST", "/", request{Details: details{Value: test.value}})
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer req.Body.Close()
+			body, err := io.ReadAll(req.Body)
+			if err != nil {
+				t.Fatal(err)
+			}
+			assert.JSONEq(t, test.want, string(body))
+		})
+	}
+}
+
 func TestMarshalStructsNumberLimits(t *testing.T) {
 	type numberLimits struct {
 		Integer64 *int64   `json:"integer64" mandatory:"true"`
