@@ -6,6 +6,7 @@ package common
 import (
 	"bytes"
 	"context"
+	"errors"
 	"io"
 	"math"
 	"net/http"
@@ -13,6 +14,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	"github.com/stretchr/testify/assert"
@@ -1628,4 +1630,63 @@ func TestGetEndTimeOfEventuallyConsistentWindow_MultiThreaded(t *testing.T) {
 
 	eowt = EcContext.GetEndOfWindow()
 	assert.NotEqual(t, (*time.Time)(nil), eowt)
+}
+
+// Exercise the shared SDK directly, independent of service-specific retry defaults.
+// The request is used only for metadata; no HTTP client or network is involved.
+func TestRetry_CancellationPreservesLastCompletedResponse(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		ctx, cancel := context.WithCancel(context.Background())
+		defer cancel()
+		response := genericOCIResponse{&http.Response{StatusCode: 429}}
+		calls := 0
+		policy := NewRetryPolicy(8, func(OCIOperationResponse) bool { return true }, func(OCIOperationResponse) time.Duration { return time.Hour })
+		go func() { time.Sleep(time.Second); cancel() }()
+		got, err := Retry(ctx, retryableOCIRequest{}, func(context.Context, OCIRequest, *OCIReadSeekCloser, map[string]string) (OCIResponse, error) {
+			calls++
+			return response, nil
+		}, policy)
+		if !errors.Is(err, context.Canceled) || got != response {
+			t.Fatalf("response=%v error=%v", got, err)
+		}
+		synctest.Wait()
+		time.Sleep(2 * time.Hour)
+		if calls != 1 {
+			t.Fatalf("requests after cancellation: %d", calls)
+		}
+	})
+}
+
+func TestRetry_ResponseAndErrorContracts(t *testing.T) {
+	for _, tc := range []struct {
+		name      string
+		attempts  uint
+		retry     bool
+		failUntil int
+		wantCalls int
+	}{
+		{"no retry", 1, false, 1, 1}, {"eventual success", 4, true, 2, 3}, {"attempt exhaustion", 3, true, 10, 3},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			synctest.Test(t, func(t *testing.T) {
+				calls := 0
+				failure := errors.New("local operation failure")
+				response := genericOCIResponse{&http.Response{StatusCode: 503}}
+				policy := NewRetryPolicy(tc.attempts, func(r OCIOperationResponse) bool { return tc.retry && r.Error != nil }, func(OCIOperationResponse) time.Duration { return time.Second })
+				got, err := Retry(context.Background(), retryableOCIRequest{}, func(context.Context, OCIRequest, *OCIReadSeekCloser, map[string]string) (OCIResponse, error) {
+					calls++
+					if calls <= tc.failUntil {
+						return response, failure
+					}
+					return response, nil
+				}, policy)
+				if calls != tc.wantCalls || got != response {
+					t.Fatalf("calls=%d response=%v", calls, got)
+				}
+				if (err != nil) != (calls <= tc.failUntil) {
+					t.Fatalf("unexpected error: %v", err)
+				}
+			})
+		})
+	}
 }

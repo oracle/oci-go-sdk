@@ -4,6 +4,28 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](http://keepachangelog.com/)
 
+## 65.134.0 - 2026-12-15
+### Added 
+- Support for IPv6 connectivity through dual-stack endpoints in the OCI Cache service 
+- Support for storing cluster and pipeline service logs in a designated cluster in the OpenSearch service 
+- Support for filtering and grouping usage by invoice ID in the Usage API service 
+- Support for scheduling reconciliation reports for a single invoice or for each new invoice in the Usage API service 
+- Support for selecting portable subnets for public and private load balancers in the Kubernetes Engine service 
+- Support for retrieving and listing demand signal item and delivery fulfillment summaries in the OCI Control Center service 
+- Support for listing holding availability and delivered resources in the OCI Control Center service 
+- Support for creating, retrieving, and listing capacity movement requests in the OCI Control Center service 
+- Support for managing application labels and importing or exporting them in the Java Management service 
+- Support for filtering application usage by label and analysis results by work request in the Java Management service 
+- Support for scheduled and enhanced fleet data exports in the Java Management service 
+- Support for selecting Exadata release version 26.1 when creating Guest OS and ExaDB Stack collections in the Exadata Fleet Update service 
+- Support for listing supported release versions in the Exadata Fleet Update service 
+- Support for specifying preferred regions on inference requests in the Generative AI Inference service  
+
+### Breaking Changes 
+- The models `CreateInternalOccmDemandSignalDeliveryDetails`, `InternalOccmDemandSignal`, `InternalOccmDemandSignalCatalogResource`, `InternalOccmDemandSignalCatalogResourceCollection`, `InternalOccmDemandSignalCatalogResourceSummary`, `InternalOccmDemandSignalCollection`, `InternalOccmDemandSignalDelivery`, `InternalOccmDemandSignalDeliveryCollection`, `InternalOccmDemandSignalDeliverySummary`, `InternalOccmDemandSignalItemCollection`, `InternalOccmDemandSignalItemSummary`, `InternalOccmDemandSignalSummary`, `OccmDemandSignalCatalog`, `OccmDemandSignalCatalogCollection`, `OccmDemandSignalCatalogSummary`, `UpdateInternalOccCapacityRequestDetails`, `UpdateInternalOccmDemandSignalDeliveryDetails`, and `UpdateInternalOccmDemandSignalDetails` were removed from the OCI Control Center service 
+- The `InternalDemandSignalClient` client was removed from the OCI Control Center service 
+- The methods `ListInternalNamespaceOccOverviews`, `ListInternalOccHandoverResourceBlockDetails`, `ListInternalOccHandoverResourceBlocks`, `ListOccAvailabilityCatalogsInternal`, `ListOccCapacityRequestsInternal`, `PatchInternalOccCapacityRequest`, and `UpdateInternalOccCapacityRequest` were removed from `CapacityManagementClient` in the OCI Control Center service
+
 ## 65.133.0 - 2026-12-08
 ### Added 
 - Support for the Vector database workload of Autonomous AI Database in the Database service 
